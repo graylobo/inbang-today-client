@@ -132,7 +132,12 @@ function StreamerCard({
     return liveStreamers?.find((live) => live.profileUrl.includes(soopId));
   };
 
-  const liveInfo = getLiveStreamInfo(streamer.soopId);
+  // 새로운 구조에서 soopId 가져오기
+  const soopPlatform = streamer.platforms?.find(
+    (p: any) => p.platform?.name === "soop"
+  );
+  const soopId = soopPlatform?.platformStreamerId;
+  const liveInfo = getLiveStreamInfo(soopId);
   const matchInfo = opponents?.find(
     (match: any) => match.opponent.id === streamer.id
   );
@@ -158,10 +163,10 @@ function StreamerCard({
         {/* Image Container */}
         <div className="relative aspect-square">
           <Image
-            src={`https://profile.img.sooplive.co.kr/LOGO/${streamer.soopId?.slice(
+            src={`https://profile.img.sooplive.co.kr/LOGO/${soopId?.slice(
               0,
               2
-            )}/${streamer.soopId}/${streamer.soopId}.jpg`}
+            )}/${soopId}/${soopId}.jpg`}
             alt={streamer.name}
             width={150}
             height={150}
@@ -180,7 +185,7 @@ function StreamerCard({
                   onClick={(e) => {
                     e.stopPropagation(); // 카드 클릭 이벤트 방지
                     window.open(
-                      `https://play.sooplive.co.kr/${streamer.soopId}`,
+                      `https://play.sooplive.co.kr/${soopId}`,
                       "_blank"
                     );
                   }}
@@ -188,7 +193,7 @@ function StreamerCard({
                   LIVE
                 </span>
               )}
-              {isSelected && streamer.soopId && (
+              {isSelected && soopId && (
                 <Image
                   src="/common/soop-logo.png"
                   alt="Soop Channel"
@@ -198,7 +203,7 @@ function StreamerCard({
                   onClick={(e) => {
                     e.stopPropagation(); // 카드 클릭 이벤트 방지
                     window.open(
-                      `https://ch.sooplive.co.kr/${streamer.soopId}`,
+                      `https://ch.sooplive.co.kr/${soopId}`,
                       "_blank"
                     );
                   }}

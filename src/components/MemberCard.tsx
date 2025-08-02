@@ -9,10 +9,33 @@ interface MemberCardProps {
     id: number;
     name: string;
     soopId?: string;
-    rank: {
+    rank?: {
       name: string;
       level: number;
     };
+    platforms?: Array<{
+      id: number;
+      platformStreamerId?: string;
+      platformUsername?: string;
+      platformDisplayName?: string;
+      platformProfileImage?: string;
+      isActive: boolean;
+      lastActivityAt?: Date;
+      platform: {
+        id: number;
+        name: string;
+        displayName: string;
+      };
+      crew?: {
+        id: number;
+        name: string;
+      };
+      crewRank?: {
+        id: number;
+        name: string;
+        level: number;
+      };
+    }>;
   };
   onEarningClick: () => void;
   onNameClick?: () => void;
@@ -26,18 +49,25 @@ export default function MemberCard({
   const { user } = useAuthStore();
   const [imgError, setImgError] = useState(false);
 
-  // soopId에서 URL 생성
-  const profileImageUrl = member.soopId
-    ? `https://profile.img.sooplive.co.kr/LOGO/${member.soopId.slice(0, 2)}/${
-        member.soopId
-      }/${member.soopId}.jpg`
-    : "";
-  const broadcastUrl = member.soopId
-    ? `https://ch.sooplive.co.kr/${member.soopId}`
-    : "";
+  // 새로운 구조에서 soopId와 rank 정보 추출
+  const soopPlatform = member.platforms?.find(
+    (p) => p.platform?.name === "soop"
+  );
+  const soopId = soopPlatform?.platformStreamerId || member.soopId;
+  const rankInfo = member.rank || soopPlatform?.crewRank;
+
+  // soopId에서 URL 생성 (안전한 접근)
+  const profileImageUrl =
+    soopId && soopId.length >= 2
+      ? `https://profile.img.sooplive.co.kr/LOGO/${soopId.slice(
+          0,
+          2
+        )}/${soopId}/${soopId}.jpg`
+      : "";
+  const broadcastUrl = soopId ? `https://ch.sooplive.co.kr/${soopId}` : "";
 
   const showDefaultAvatar =
-    !member.soopId || !isValidImageUrl(profileImageUrl) || imgError;
+    !soopId || !isValidImageUrl(profileImageUrl) || imgError;
 
   return (
     <div className="p-4 bg-white dark:bg-dark-bg rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md dark:shadow-none transition-all">
@@ -79,9 +109,11 @@ export default function MemberCard({
             >
               {member.name}
             </h3>
-            <span className="text-sm px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-gray-600 dark:text-gray-300 truncate">
-              {member.rank.name}
-            </span>
+            {rankInfo && (
+              <span className="text-sm px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-gray-600 dark:text-gray-300 truncate">
+                {rankInfo.name}
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap gap-2 mt-2">
             {/* {user ? (

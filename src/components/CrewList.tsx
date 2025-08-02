@@ -14,16 +14,22 @@ export default function CrewList({
 }) {
   const [year, setYear] = useState(initialYear);
   const [month, setMonth] = useState(initialMonth);
+  const [isClient, setIsClient] = useState(false);
   const { data: crews, isLoading, error } = useCrewsRankings(year, month);
   const { data: liveCrewsData, isLoading: isLiveDataLoading } =
     useLiveCrewsInfo();
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   useEffect(() => {
     setYear(initialYear);
     setMonth(initialMonth);
   }, [initialYear, initialMonth]);
 
-  if (isLoading) return <div>로딩 중...</div>;
+  // 서버와 클라이언트 렌더링을 일치시키기 위해 초기 상태에서는 로딩 표시
+  if (!isClient || isLoading) return <div>로딩 중...</div>;
   if (error) return <div>에러가 발생했습니다.</div>;
   if (!crews?.length) return <div>등록된 크루가 없습니다.</div>;
 
@@ -123,7 +129,7 @@ export default function CrewList({
                     {crew.name}
                   </h2>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    멤버 {crew.members.length}명
+                    멤버 {crew.platformMembers?.length || 0}명
                   </p>
                 </div>
               </div>

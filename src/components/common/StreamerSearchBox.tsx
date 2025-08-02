@@ -60,34 +60,58 @@ export const StreamerSearchBox: React.FC<StreamerSearchBoxProps> = ({
                     }
                     className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 cursor-pointer flex items-center"
                   >
-                    {result.soopId && (
-                      <img
-                        src={`https://profile.img.sooplive.co.kr/LOGO/${result.soopId.slice(
-                          0,
-                          2
-                        )}/${result.soopId}/${result.soopId}.jpg`}
-                        alt={result.name}
-                        className="w-8 h-8 rounded-full mr-2"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src =
-                            "https://via.placeholder.com/40";
-                        }}
-                      />
-                    )}
+                    {(() => {
+                      const soopPlatform = result.platforms?.find(
+                        (p: any) => p.platform?.name === "soop"
+                      );
+                      const soopId = soopPlatform?.platformStreamerId;
+                      return (
+                        soopId && (
+                          <img
+                            src={`https://profile.img.sooplive.co.kr/LOGO/${soopId.slice(
+                              0,
+                              2
+                            )}/${soopId}/${soopId}.jpg`}
+                            alt={result.name}
+                            className="w-8 h-8 rounded-full mr-2"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src =
+                                "https://via.placeholder.com/40";
+                            }}
+                          />
+                        )
+                      );
+                    })()}
                     <div>
                       <div className="font-medium dark:text-gray-100">
                         {result.name}
                       </div>
-                      {result.soopId && (
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          {result.soopId}
-                        </div>
-                      )}
-                      {showCrewInfo && result.crew && (
-                        <div className="text-xs text-blue-500 dark:text-blue-400">
-                          {result.crew.name}
-                        </div>
-                      )}
+                      {(() => {
+                        const soopPlatform = result.platforms?.find(
+                          (p: any) => p.platform?.name === "soop"
+                        );
+                        const soopId = soopPlatform?.platformStreamerId;
+                        return (
+                          soopId && (
+                            <div className="text-xs text-gray-500 dark:text-gray-400">
+                              {soopId}
+                            </div>
+                          )
+                        );
+                      })()}
+                      {showCrewInfo &&
+                        (() => {
+                          const soopPlatform = result.platforms?.find(
+                            (p: any) => p.platform?.name === "soop"
+                          );
+                          return (
+                            soopPlatform?.crew && (
+                              <div className="text-xs text-blue-500 dark:text-blue-400">
+                                {soopPlatform.crew.name}
+                              </div>
+                            )
+                          );
+                        })()}
                     </div>
                   </li>
                 ))}

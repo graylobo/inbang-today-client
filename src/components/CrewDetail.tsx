@@ -13,15 +13,17 @@ const adaptCrewForLiveStreamer = (crew: any) => {
   return {
     id: crew.id,
     name: crew.name,
-    members: crew.members.map((member: any) => ({
-      id: member.id,
-      name: member.name,
-      soopId: member.soopId,
-      rank: {
-        ...member.rank,
-        level: member.rank.level || 1, // Providing a default level if missing
-      },
-    })),
+    members:
+      crew.platformMembers?.map((member: any) => ({
+        id: member.id,
+        name:
+          member.platformUsername || member.platformDisplayName || "Unknown", // platformUsername 사용
+        soopId: member.platformStreamerId,
+        rank: {
+          ...member.crewRank,
+          level: member.crewRank?.level || 1, // Providing a default level if missing
+        },
+      })) || [],
   };
 };
 

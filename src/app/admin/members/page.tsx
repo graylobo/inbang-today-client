@@ -127,7 +127,7 @@ export default function AdminMembersPage() {
   const { data: ranks } = useGetCrewRanksByCrewID(
     formData.crewId?.toString() || ""
   );
-
+  console.log("test:::", formData.crewId);
   // 모든 멤버 조회
   const { data: members, isLoading: isLoadingMembers } = useGetStreamers();
 
@@ -210,8 +210,10 @@ export default function AdminMembersPage() {
 
     // 변수로 추출하여 null이 아님을 명확히 함
     const streamerId = selectedMember.id;
-    const memberCrew = selectedMember.crew;
-    const memberRank = selectedMember.rank;
+    const memberCrew = selectedMember.platforms?.find((p) => p.crew)?.crew;
+    const memberRank = selectedMember.platforms?.find(
+      (p) => p.crewRank
+    )?.crewRank;
 
     // 필수 필드 검증
     const missingFields = [];
@@ -350,8 +352,10 @@ export default function AdminMembersPage() {
 
     // 변수로 추출하여 null이 아님을 명확히 함
     const streamerId = selectedMember.id;
-    const memberCrew = selectedMember.crew;
-    const memberRank = selectedMember.rank;
+    const memberCrew = selectedMember.platforms?.find((p) => p.crew)?.crew;
+    const memberRank = selectedMember.platforms?.find(
+      (p) => p.crewRank
+    )?.crewRank;
 
     // 필수 필드 검증
     const missingFields = [];
@@ -443,12 +447,13 @@ export default function AdminMembersPage() {
     if (formData.eventType === "history_add") {
       // 과거 히스토리 여부 판단 로직
       const isHistoricalEntry = (() => {
-        if (!selectedMember?.crew || !memberHistory) return false;
+        const memberCrew = selectedMember.platforms?.find((p) => p.crew)?.crew;
+        if (!memberCrew || !memberHistory) return false;
 
         // 현재 소속 크루의 가장 최근 입사/직급변경 날짜 찾기
         const currentCrewHistories = memberHistory.filter(
           (h: any) =>
-            h.crew.id === selectedMember.crew.id &&
+            h.crew.id === memberCrew?.id &&
             (h.eventType === "join" || h.eventType === "rank_change")
         );
 
@@ -613,15 +618,28 @@ export default function AdminMembersPage() {
       // API 호출하여 스트리머 상세 정보 조회
       const streamerDetails = await getStreamerById(streamerId);
 
-      // 크루 멤버와 호환되는 형태로 변환
+      const soopPlatform = streamerDetails.platforms?.find(
+        (p: any) => p.platform?.name === "soop"
+      );
+      const memberCrew = streamerDetails.platforms?.find(
+        (p: any) => p.crew
+      )?.crew;
+      const memberRank = streamerDetails.platforms?.find(
+        (p: any) => p.crewRank
+      )?.crewRank;
+      const gameProfile = streamerDetails.gameProfiles?.find(
+        (p: any) => p.game?.name === "starcraft"
+      );
+
       const memberData: Streamer = {
         id: streamerDetails.id,
         name: streamerDetails.name,
-        soopId: streamerDetails.soopId,
-        crew: streamerDetails.crew,
-        rank: streamerDetails.rank,
-        race: streamerDetails.race,
-        tier: streamerDetails.tier,
+        soopId: soopPlatform?.platformStreamerId,
+        crew: memberCrew,
+        rank: memberRank,
+        race: gameProfile?.race,
+        tier: gameProfile?.tier,
+        platforms: streamerDetails.platforms, // 새로운 구조 유지
       };
 
       // 수정 모드 설정
@@ -653,33 +671,38 @@ export default function AdminMembersPage() {
   const filteredMembers = members
     ?.filter((member) => {
       // 크루 정보가 없는 멤버는 건너뜀
-      if (!member.crew) return false;
+      const memberCrew = member.platforms?.find((p) => p.crew)?.crew;
+      if (!memberCrew) return false;
 
       // 슈퍼어드민이면 모든 멤버 또는 선택된 크루의 멤버 표시
       if (isSuperAdmin) {
-        return selectedCrewId === "all" || member?.crew?.id === selectedCrewId;
+        return selectedCrewId === "all" || memberCrew?.id === selectedCrewId;
       }
 
       // 일반 어드민은 권한이 있는 크루의 멤버만 표시
       const hasPermissionForCrew = permittedCrews?.some(
-        (crew: any) => crew.id === member.crew?.id
+        (crew: any) => crew.id === memberCrew?.id
       );
       return (
         hasPermissionForCrew &&
-        (selectedCrewId === "all" || member?.crew?.id === selectedCrewId)
+        (selectedCrewId === "all" || memberCrew?.id === selectedCrewId)
       );
     })
     .sort((a, b) => {
       // 멤버에 크루 정보가 없는 경우 처리
-      if (!a.crew || !b.crew) return 0;
+      const aCrew = a.platforms?.find((p) => p.crew)?.crew;
+      const bCrew = b.platforms?.find((p) => p.crew)?.crew;
+      if (!aCrew || !bCrew) return 0;
 
       // 먼저 크루 이름으로 정렬
-      const crewCompare = a.crew?.name?.localeCompare(b.crew?.name || "");
+      const crewCompare = aCrew?.name?.localeCompare(bCrew?.name || "");
       if (crewCompare !== 0) return crewCompare;
 
       // 같은 크루 내에서는 계급 레벨로 정렬 (계급 정보가 없는 경우 처리)
-      if (!a.rank || !b.rank) return 0;
-      return a.rank.id - b.rank.id;
+      const aRank = a.platforms?.find((p) => p.crewRank)?.crewRank;
+      const bRank = b.platforms?.find((p) => p.crewRank)?.crewRank;
+      if (!aRank || !bRank) return 0;
+      return aRank.id - bRank.id;
     });
 
   if (isLoadingMembers || isLoadingCategories) return <div>로딩 중...</div>;
@@ -827,8 +850,12 @@ export default function AdminMembersPage() {
                       </h3>
                       <p className="text-sm text-gray-500">
                         {selectedMember.soopId || "ID 없음"}
-                        {selectedMember.crew &&
-                          ` • ${selectedMember.crew.name}`}
+                        {(() => {
+                          const memberCrew = selectedMember.platforms?.find(
+                            (p) => p.crew
+                          )?.crew;
+                          return memberCrew ? ` • ${memberCrew.name}` : "";
+                        })()}
                       </p>
                     </div>
                   </div>
@@ -862,7 +889,9 @@ export default function AdminMembersPage() {
                         )}
                         <label
                           className={`inline-flex items-center ${
-                            !selectedMember.crew ? "" : "opacity-50"
+                            !selectedMember.platforms?.find((p) => p.crew)?.crew
+                              ? ""
+                              : "opacity-50"
                           }`}
                         >
                           <input
@@ -873,7 +902,10 @@ export default function AdminMembersPage() {
                             onChange={() =>
                               setFormData({ ...formData, eventType: "join" })
                             }
-                            disabled={!!selectedMember.crew}
+                            disabled={
+                              !!selectedMember.platforms?.find((p) => p.crew)
+                                ?.crew
+                            }
                             className="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500"
                           />
                           <span className="ml-2 text-sm text-gray-700">
@@ -882,7 +914,9 @@ export default function AdminMembersPage() {
                         </label>
                         <label
                           className={`inline-flex items-center ${
-                            selectedMember.crew ? "" : "opacity-50"
+                            selectedMember.platforms?.find((p) => p.crew)?.crew
+                              ? ""
+                              : "opacity-50"
                           }`}
                         >
                           <input
@@ -893,7 +927,10 @@ export default function AdminMembersPage() {
                             onChange={() =>
                               setFormData({ ...formData, eventType: "leave" })
                             }
-                            disabled={!selectedMember.crew}
+                            disabled={
+                              !selectedMember.platforms?.find((p) => p.crew)
+                                ?.crew
+                            }
                             className="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500"
                           />
                           <span className="ml-2 text-sm text-gray-700">
@@ -902,7 +939,9 @@ export default function AdminMembersPage() {
                         </label>
                         <label
                           className={`inline-flex items-center ${
-                            selectedMember.crew ? "" : "opacity-50"
+                            selectedMember.platforms?.find((p) => p.crew)?.crew
+                              ? ""
+                              : "opacity-50"
                           }`}
                         >
                           <input
@@ -916,7 +955,10 @@ export default function AdminMembersPage() {
                                 eventType: "rank_change",
                               })
                             }
-                            disabled={!selectedMember.crew}
+                            disabled={
+                              !selectedMember.platforms?.find((p) => p.crew)
+                                ?.crew
+                            }
                             className="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500"
                           />
                           <span className="ml-2 text-sm text-gray-700">
@@ -947,7 +989,7 @@ export default function AdminMembersPage() {
                           ? "스트리머의 기본 정보(이름, 숲 ID)를 수정할 수 있습니다."
                           : formData.eventType === "history_add"
                           ? "과거 크루 입사/퇴사/직급변경 기록을 추가할 수 있습니다. 현재 크루 상태와 무관하게 히스토리를 추가할 수 있습니다."
-                          : selectedMember.crew
+                          : selectedMember.platforms?.find((p) => p.crew)?.crew
                           ? "멤버가 현재 크루에 속해있어 직급 변경 또는 퇴사를 선택할 수 있습니다."
                           : "멤버가 크루에 속해있지 않아 입사만 선택 가능합니다."}
                       </p>
@@ -1107,7 +1149,7 @@ export default function AdminMembersPage() {
                             ))}
                           </select>
                         </div>
-                        {formData.crewId && formData.crewId > 0 && (
+                        {Boolean(formData.crewId && formData.crewId > 0) && (
                           <div>
                             <label className="block text-sm font-medium text-gray-700">
                               계급
@@ -1137,7 +1179,7 @@ export default function AdminMembersPage() {
 
                     {/* 직급 변경인 경우 계급만 선택 */}
                     {formData.eventType === "rank_change" &&
-                      selectedMember.crew && (
+                      selectedMember.platforms?.find((p) => p.crew)?.crew && (
                         <div>
                           <label className="block text-sm font-medium text-gray-700">
                             새 계급
@@ -1158,17 +1200,27 @@ export default function AdminMembersPage() {
                               <option
                                 key={rank.id}
                                 value={rank.id}
-                                disabled={rank.id === selectedMember.rank?.id}
+                                disabled={
+                                  rank.id ===
+                                  selectedMember.platforms?.find(
+                                    (p) => p.crewRank
+                                  )?.crewRank?.id
+                                }
                               >
                                 {rank.name}
-                                {rank.id === selectedMember.rank?.id
+                                {rank.id ===
+                                selectedMember.platforms?.find(
+                                  (p) => p.crewRank
+                                )?.crewRank?.id
                                   ? " (현재 계급)"
                                   : ""}
                               </option>
                             ))}
                           </select>
                           <p className="mt-1 text-xs text-gray-500">
-                            현재 계급: {selectedMember.rank?.name || "없음"}
+                            현재 계급:{" "}
+                            {selectedMember.platforms?.find((p) => p.crewRank)
+                              ?.crewRank?.name || "없음"}
                           </p>
                         </div>
                       )}
@@ -1244,19 +1296,25 @@ export default function AdminMembersPage() {
                 memberName={selectedMember.name}
                 showActions={true}
                 onAdd={() => {
+                  const memberCrew = selectedMember.platforms?.find(
+                    (p) => p.crew
+                  )?.crew;
+                  const memberRank = selectedMember.platforms?.find(
+                    (p) => p.crewRank
+                  )?.crewRank;
                   const memberInfo = {
                     id: selectedMember.id,
                     name: selectedMember.name,
-                    currentCrew: selectedMember.crew
+                    currentCrew: memberCrew
                       ? {
-                          id: selectedMember.crew.id,
-                          name: selectedMember.crew.name,
+                          id: memberCrew.id,
+                          name: memberCrew.name,
                         }
                       : undefined,
-                    currentRank: selectedMember.rank
+                    currentRank: memberRank
                       ? {
-                          id: selectedMember.rank.id,
-                          name: selectedMember.rank.name,
+                          id: memberRank.id,
+                          name: memberRank.name,
                         }
                       : undefined,
                   };
@@ -1325,40 +1383,60 @@ export default function AdminMembersPage() {
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-4">
-                          {member.soopId ? (
-                            <img
-                              src={`https://profile.img.sooplive.co.kr/LOGO/${member.soopId.slice(
-                                0,
-                                2
-                              )}/${member.soopId}/${member.soopId}.jpg`}
-                              alt={member?.name}
-                              className="w-10 h-10 rounded-full"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                              <span className="text-gray-500">👤</span>
-                            </div>
-                          )}
+                          {(() => {
+                            const soopPlatform = member.platforms?.find(
+                              (p) => p.platform?.name === "soop"
+                            );
+                            const soopId = soopPlatform?.platformStreamerId;
+                            return soopId ? (
+                              <img
+                                src={`https://profile.img.sooplive.co.kr/LOGO/${soopId.slice(
+                                  0,
+                                  2
+                                )}/${soopId}/${soopId}.jpg`}
+                                alt={member?.name}
+                                className="w-10 h-10 rounded-full"
+                              />
+                            ) : (
+                              <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
+                                <span className="text-gray-500">👤</span>
+                              </div>
+                            );
+                          })()}
                           <div>
                             <h3 className="text-lg font-medium">
                               {member?.name}
                               <span className="ml-2 text-sm text-gray-500">
-                                ({member?.rank?.name})
+                                (
+                                {
+                                  member?.platforms?.find((p) => p.crewRank)
+                                    ?.crewRank?.name
+                                }
+                                )
                               </span>
                             </h3>
                             <p className="text-sm text-gray-500">
-                              {member?.crew?.name}
-                              {member.soopId && (
-                                <a
-                                  href={`https://ch.sooplive.co.kr/${member.soopId}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="ml-2 text-blue-500"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  방송 보기
-                                </a>
-                              )}
+                              {
+                                member?.platforms?.find((p) => p.crew)?.crew
+                                  ?.name
+                              }
+                              {(() => {
+                                const soopPlatform = member.platforms?.find(
+                                  (p) => p.platform?.name === "soop"
+                                );
+                                const soopId = soopPlatform?.platformStreamerId;
+                                return soopId ? (
+                                  <a
+                                    href={`https://ch.sooplive.co.kr/${soopId}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="ml-2 text-blue-500"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    방송 보기
+                                  </a>
+                                ) : null;
+                              })()}
                             </p>
                           </div>
                         </div>
@@ -1367,9 +1445,12 @@ export default function AdminMembersPage() {
                             onClick={(e) => {
                               e.stopPropagation();
                               // 슈퍼어드민이 아니면서 해당 크루에 대한 권한이 없는 경우 거부
-                              if (!isSuperAdmin && member.crew) {
+                              const memberCrew = member.platforms?.find(
+                                (p) => p.crew
+                              )?.crew;
+                              if (!isSuperAdmin && memberCrew) {
                                 const hasPermission = permittedCrews?.some(
-                                  (crew: any) => crew.id === member.crew?.id
+                                  (crew: any) => crew.id === memberCrew?.id
                                 );
                                 if (!hasPermission) {
                                   alert("이 멤버를 삭제할 권한이 없습니다.");

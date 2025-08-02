@@ -29,11 +29,14 @@ export default function CrewInfo({ crew }: { crew: any }) {
   const { isAuthenticated, isSuperAdmin } = useAuthStore();
   const { crews: permittedCrews } = useCrewPermissionsList();
 
+  // crew가 배열인 경우 첫 번째 항목 사용
+  const crewData = Array.isArray(crew) ? crew[0] : crew;
+
   // 현재 크루에 대한 편집 권한 확인
   const hasEditPermission = hasCrewEditPermission(
     isSuperAdmin,
     permittedCrews,
-    crew.id,
+    crewData?.id,
     isAuthenticated
   );
 
@@ -55,13 +58,48 @@ export default function CrewInfo({ crew }: { crew: any }) {
   // Move data processing to useEffect to avoid hydration mismatch
   useEffect(() => {
     // Process data only on client side
-    const processedRankGroups = crew.ranks
+    const crewData = Array.isArray(crew) ? crew[0] : crew;
+
+    if (!crewData?.ranks || !crewData?.platformMembers) {
+      setRankGroups([]);
+      return;
+    }
+
+    // crewData.platformMembers가 멤버 배열이므로 이를 사용
+    const processedRankGroups = crewData.ranks
       .sort((a: any, b: any) => a.level - b.level)
       .map((rank: any) => ({
         ...rank,
-        members: crew.members
-          .filter((member: any) => member.rank.id === rank.id)
-          .sort((a: any, b: any) => a.name.localeCompare(b.name)),
+        members:
+          crewData.platformMembers
+            ?.filter((member: any) => member.crewRank?.id === rank.id)
+            .map((member: any) => ({
+              // member 자체가 스트리머 정보를 포함하고 있음
+              id: member.id,
+              name:
+                member.platformUsername ||
+                member.platformDisplayName ||
+                "Unknown",
+              soopId: member.platformStreamerId,
+              platforms: [
+                {
+                  id: member.id,
+                  platformStreamerId: member.platformStreamerId,
+                  platformUsername: member.platformUsername,
+                  platformDisplayName: member.platformDisplayName,
+                  platformProfileImage: member.platformProfileImage,
+                  isActive: member.isActive,
+                  lastActivityAt: member.lastActivityAt,
+                  crew: {
+                    id: crewData.id,
+                    name: crewData.name,
+                  },
+                  crewRank: member.crewRank,
+                },
+              ],
+            }))
+            .filter((member: any) => member?.id && member?.name) // 유효한 멤버만 필터링
+            .sort((a: any, b: any) => a.name.localeCompare(b.name)) || [],
       }))
       .filter((group: any) => group.members.length > 0);
 
@@ -70,17 +108,23 @@ export default function CrewInfo({ crew }: { crew: any }) {
 
   // 히스토리 추가 핸들러 (멤버 정보 포함)
   const handleHistoryAdd = (member: any) => {
+    // 새로운 구조에서는 member가 streamer 정보이므로 platforms에서 크루/계급 정보를 찾아야 함
+    const memberCrew = member.platforms?.find((p: any) => p.crew)?.crew;
+    const memberRank = member.platforms?.find((p: any) => p.crewRank)?.crewRank;
+
+    const crewData = Array.isArray(crew) ? crew[0] : crew;
+
     const memberInfo = {
       id: member.id,
       name: member.name,
       currentCrew: {
-        id: crew.id,
-        name: crew.name,
+        id: crewData?.id,
+        name: crewData?.name,
       },
-      currentRank: member.rank
+      currentRank: memberRank
         ? {
-            id: member.rank.id,
-            name: member.rank.name,
+            id: memberRank.id,
+            name: memberRank.name,
           }
         : undefined,
     };
@@ -89,21 +133,24 @@ export default function CrewInfo({ crew }: { crew: any }) {
   };
 
   // 검색 결과를 선택하는 핸들러
-  const handleSelectSearchResult = (streamer: Streamer) => {
-    // 멤버 정보 구성
+  const handleSelectSearchResult = (streamer: any) => {
+    // 멤버 정보 구성 (새로운 구조에 맞게 수정)
+    const soopPlatform = streamer.platforms?.find(
+      (p: any) => p.platform?.name === "soop"
+    );
     const memberInfo = {
       id: streamer.id,
       name: streamer.name,
-      currentCrew: streamer.crew
+      currentCrew: soopPlatform?.crew
         ? {
-            id: streamer.crew.id,
-            name: streamer.crew.name,
+            id: soopPlatform.crew.id,
+            name: soopPlatform.crew.name,
           }
         : undefined,
-      currentRank: streamer.rank
+      currentRank: soopPlatform?.crewRank
         ? {
-            id: streamer.rank.id,
-            name: streamer.rank.name,
+            id: soopPlatform.crewRank.id,
+            name: soopPlatform.crewRank.name,
           }
         : undefined,
     };
@@ -176,7 +223,7 @@ export default function CrewInfo({ crew }: { crew: any }) {
                   <StreamerSearchBox
                     onSelectStreamer={handleSelectSearchResult}
                     placeholder="스트리머 이름 또는 숲 ID로 검색하여 멤버 추가"
-                    description={`스트리머를 검색하여 ${crew.name} 크루와 관련된 멤버를 추가할 수 있습니다.`}
+                    description={`스트리머를 검색하여 ${crewData?.name} 크루와 관련된 멤버를 추가할 수 있습니다.`}
                     showCrewInfo={true}
                   />
                 </div>
@@ -256,14 +303,18 @@ export default function CrewInfo({ crew }: { crew: any }) {
                     name: member.name,
                   })
                 }
-                onNameClick={() =>
+                onNameClick={() => {
+                  // member는 이미 올바른 구조로 구성되어 있음
+                  const memberCrew = member.platforms?.[0]?.crew;
+                  const memberRank = member.platforms?.[0]?.crewRank;
+
                   setHistoryMember({
                     id: member.id,
                     name: member.name,
-                    crew: member.crew,
-                    rank: member.rank,
-                  })
-                }
+                    crew: memberCrew,
+                    rank: memberRank,
+                  });
+                }}
               />
             ))}
           </div>
@@ -297,13 +348,14 @@ export default function CrewInfo({ crew }: { crew: any }) {
             showActions={true}
             onEdit={handleEditHistory}
             onDelete={handleDeleteHistory}
-            onAdd={() =>
+            onAdd={() => {
+              // historyMember는 이미 crew와 rank 정보를 가지고 있음
               handleHistoryAdd({
                 id: historyMember.id,
                 name: historyMember.name,
                 rank: historyMember.rank,
-              })
-            }
+              });
+            }}
           />
         )}
       </Modal>

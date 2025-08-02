@@ -1,15 +1,40 @@
 export interface Streamer {
   id: number;
   name: string;
-  soopId: string;
-  race: string;
-  tier: string;
+  nickname?: string;
+  platforms?: Array<{
+    id: number;
+    platformStreamerId?: string;
+    platformUsername?: string;
+    platformDisplayName?: string;
+    platformProfileImage?: string;
+    isActive: boolean;
+    lastActivityAt?: Date;
+    platform: {
+      id: number;
+      name: string;
+      displayName: string;
+    };
+    crew?: {
+      id: number;
+      name: string;
+    };
+    crewRank?: {
+      id: number;
+      name: string;
+      level: number;
+    };
+  }>;
+  // 기존 호환성을 위한 속성들 (deprecated)
+  soopId?: string;
+  race?: string;
+  tier?: string;
   gender?: string;
-  crew: {
+  crew?: {
     id: number;
     name: string;
   };
-  rank: {
+  rank?: {
     id: number;
     name: string;
   };

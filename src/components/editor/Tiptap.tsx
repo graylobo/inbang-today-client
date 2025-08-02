@@ -6,9 +6,9 @@ import Link from "@tiptap/extension-link";
 import { Markdown } from "tiptap-markdown";
 import { useCallback, useEffect } from "react";
 import CustomResizableImage from "@/components/editor/extensions/CustomResizableImage";
-import YouTubeEmbed, {
-  getYoutubeEmbedUrl,
-} from "@/components/editor/extensions/YouTubeEmbed";
+import VideoEmbed, {
+  getVideoEmbedUrl,
+} from "@/components/editor/extensions/VideoEmbed";
 
 interface TiptapProps {
   content?: string;
@@ -120,20 +120,23 @@ const MenuBar = ({
       <button
         type="button"
         onClick={() => {
-          const url = window.prompt("유튜브 URL을 입력하세요:");
+          const url = window.prompt("동영상 URL을 입력하세요:");
           if (url) {
-            const embedUrl = getYoutubeEmbedUrl(url);
-            if (embedUrl) {
+            const videoData = getVideoEmbedUrl(url);
+            if (videoData) {
               editor
                 .chain()
                 .focus()
                 .insertContent({
-                  type: "youtubeEmbed",
-                  attrs: { src: embedUrl },
+                  type: "videoEmbed",
+                  attrs: {
+                    src: videoData.embedUrl,
+                    platform: videoData.platform,
+                  },
                 })
                 .run();
             } else {
-              alert("유효한 유튜브 URL이 아닙니다.");
+              alert("지원되지 않는 동영상 URL입니다.");
             }
           }
         }}
@@ -169,7 +172,7 @@ const Tiptap = ({
         openOnClick: false,
       }),
       CustomResizableImage,
-      YouTubeEmbed,
+      VideoEmbed,
       Markdown,
     ],
     content: initialContent || content || "",
@@ -243,18 +246,21 @@ const Tiptap = ({
           addImage(file);
         }
       } else {
-        // Check for YouTube URL in pasted text
+        // Check for video URL in pasted text
         const text = e.clipboardData?.getData("text/plain");
         if (text) {
-          const embedUrl = getYoutubeEmbedUrl(text);
-          if (embedUrl && editor) {
+          const videoData = getVideoEmbedUrl(text);
+          if (videoData && editor) {
             e.preventDefault();
             editor
               .chain()
               .focus()
               .insertContent({
-                type: "youtubeEmbed",
-                attrs: { src: embedUrl },
+                type: "videoEmbed",
+                attrs: {
+                  src: videoData.embedUrl,
+                  platform: videoData.platform,
+                },
               })
               .run();
           }
