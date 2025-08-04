@@ -98,7 +98,10 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
       </head>
-      <body className={`vsc-initialized ${GeistSans.className}`}>
+      <body
+        className={`vsc-initialized ${GeistSans.className}`}
+        suppressHydrationWarning
+      >
         <GoogleAnalytics />
         <Providers>
           <BaseLayout>{children}</BaseLayout>

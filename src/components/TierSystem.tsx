@@ -170,8 +170,8 @@ export default function TierSystem({
                         name: player.name,
                         soopId: player.soopId,
                         race: player.race,
-                        tier: player.tier,
-                        gender: player.gender,
+                        tier: player.tier || undefined,
+                        gender: player.gender || undefined,
                         // Add required structure for StreamerCard
                         crew: { id: 0, name: "" },
                         rank: { id: 0, name: "" },

@@ -1,6 +1,7 @@
 import LiveScreen from "@/components/streaming/LiveScreen";
 import { useStarCraftMatch } from "@/hooks/match/useStarCraftMatch";
 import { useGetLiveStreamers } from "@/hooks/streamer/useStreamer";
+import { Streamer } from "@/hooks/streamer/useStreamer.type";
 import Image from "next/image";
 import React, { useRef, useState, useEffect } from "react";
 
@@ -13,7 +14,7 @@ function StreamerCard({
   streamerGridRef,
   showOnlyLive,
 }: {
-  streamer: any;
+  streamer: Streamer;
   opponents: any;
   selectedStreamer: any;
   setSelectedStreamer: any;
@@ -128,13 +129,14 @@ function StreamerCard({
     calculatePosition();
   }, [selectedStreamer, streamer.id]);
 
-  const getLiveStreamInfo = (soopId: string) => {
+  const getLiveStreamInfo = (soopId: string | undefined) => {
+    if (!soopId) return undefined;
     return liveStreamers?.find((live) => live.profileUrl.includes(soopId));
   };
 
   // 새로운 구조에서 soopId 가져오기
   const soopPlatform = streamer.platforms?.find(
-    (p: any) => p.platform?.name === "soop"
+    (p) => p.platform?.name === "soop"
   );
   const soopId = soopPlatform?.platformStreamerId;
   const liveInfo = getLiveStreamInfo(soopId);
@@ -155,7 +157,7 @@ function StreamerCard({
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         className={`relative w-full rounded-lg overflow-hidden ${getRaceColor(
-          streamer.race
+          streamer.race || undefined
         )} cursor-pointer transition-all duration-200
         ${selectedStreamer && !isSelected && !matchInfo ? "opacity-40" : ""}
         ${isSelected ? "ring-4 ring-yellow-400 transform scale-105" : ""}`}
@@ -175,7 +177,11 @@ function StreamerCard({
         </div>
 
         {/* Footer Info */}
-        <div className={`p-2 ${getRaceColor(streamer.race)} text-white`}>
+        <div
+          className={`p-2 ${getRaceColor(
+            streamer.race || undefined
+          )} text-white`}
+        >
           <div className="flex items-center justify-between">
             <div className="font-bold text-nowrap">{streamer.name}</div>
             <div className="flex items-center gap-2">
@@ -211,7 +217,7 @@ function StreamerCard({
               )}
             </div>
           </div>
-          <div className="text-sm opacity-75">{streamer.tier}</div>
+          <div className="text-sm opacity-75">{streamer.tier || ""}</div>
           {matchInfo ? (
             <div className="mt-1 space-y-1">
               <div className="text-xs bg-black bg-opacity-30 p-1 rounded">
@@ -260,7 +266,7 @@ function StreamerCard({
 export default StreamerCard;
 
 // 종족별 배경색 설정
-const getRaceColor = (race: string) => {
+const getRaceColor = (race: string | undefined) => {
   switch (race?.toLowerCase()) {
     case "protoss":
       return "bg-[#FF6B00]";

@@ -56,9 +56,9 @@ export default function LiveStreamer({ crew }: LiveStreamerProps) {
     );
   }
 
-  // 크루의 대표 스트리머 찾기 (rank.level === 1인 멤버들)
-  const representativeMemberIds =
-    crew?.members
+  // 대표 스트리머들의 soopId 추출
+  const representativeSoopIds =
+    crew.members
       ?.filter(
         (member: CrewMember) => member.rank?.level === 1 && member.soopId
       )
@@ -87,7 +87,7 @@ export default function LiveStreamer({ crew }: LiveStreamerProps) {
           // 스트리머 ID 추출
           const streamerId = streamer.profileUrl.split("/").pop() || "";
           // 크루 대표인지 확인
-          const isRepresentative = representativeMemberIds.includes(streamerId);
+          const isRepresentative = representativeSoopIds.includes(streamerId);
 
           return (
             <a
