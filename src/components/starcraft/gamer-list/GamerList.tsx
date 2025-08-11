@@ -61,19 +61,13 @@ function StarTier() {
 
   const { streamer, opponents } = data || {};
 
-  // 종족별 배경색 설정
-  const getRaceColor = (race: string) => {
-    switch (race?.toLowerCase()) {
-      case "protoss":
-        return "bg-[#FF6B00]";
-      case "terran":
-        return "bg-[#304C89]";
-      case "zerg":
-        return "bg-[#8B00FF]";
-      default:
-        return "bg-gray-600";
-    }
-  };
+  // soopId, race, tier, gender 등 추출 함수
+  const getSoopId = (streamer: any) =>
+    streamer.platforms?.find((p: any) => p.platform?.name === "soop")
+      ?.platformStreamerId;
+  const getStarcraftProfile = (streamer: any) =>
+    streamer.gameProfiles?.find((gp: any) => gp.gameType === "starcraft");
+  const getGender = (streamer: any) => streamer.profile?.gender;
 
   // 스트리머가 현재 라이브 중인지 확인하는 함수
   const isStreamerLive = (soopId: string | undefined) => {
@@ -94,14 +88,12 @@ function StarTier() {
     // 라이브 방송과 매치 필터만 적용
     let filtered = streamers.filter((streamer) => {
       // Gender filter
-      if (genderFilter !== "All" && streamer.gender !== genderFilter) {
+      if (genderFilter !== "All" && getGender(streamer) !== genderFilter) {
         return false;
       }
 
       // 라이브 방송 필터
-      const soopId = streamer.platforms?.find(
-        (p) => p.platform?.name === "soop"
-      )?.platformStreamerId;
+      const soopId = getSoopId(streamer);
       if (showOnlyLive && !isStreamerLive(soopId)) {
         return false;
       }

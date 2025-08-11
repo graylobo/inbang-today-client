@@ -25,6 +25,17 @@ export interface Streamer {
       level: number;
     };
   }>;
+  // 마이그레이션된 구조: profile, gameProfiles에서 정보 추출
+  profile?: {
+    gender?: string;
+    // ...etc
+  };
+  gameProfiles?: Array<{
+    gameType: string;
+    race?: string;
+    tier?: string;
+    // ...etc
+  }>;
   // 기존 호환성을 위한 속성들 (deprecated)
   soopId?: string;
   race?: string;
